@@ -6,7 +6,9 @@ MAX_CHARS = 160
 MAX_WORDS = 25
 
 _CYR = 'А-Яа-яЁё'
-_WORD_RE = re.compile(r'[А-Яа-яЁёA-Za-z0-9]+(?:-[А-Яа-яЁёA-Za-z0-9]+)*')
+_WORD_RE = re.compile(r'[А-Яа-яЁёA-Za-z0-9+]+(?:-[А-Яа-яЁёA-Za-z0-9+]+)*')
+_VOWEL_LETTERS = set('аеёиоуыэюяАЕЁИОУЫЭЮЯ')
+_STRESS_MARK_RE = re.compile(r'([аеёиоуыэюяАЕЁИОУЫЭЮЯ])\u0301')
 _SPELLED_OUT_RE = re.compile(
     r'(?<![А-Яа-яЁёA-Za-z-])(?:[А-Яа-яЁёA-Za-z]-){2,}[А-Яа-яЁёA-Za-z](?![А-Яа-яЁёA-Za-z-])'
 )
@@ -56,7 +58,8 @@ def _latin_base(ch):
 def _clean_chars(text):
     text = ud.normalize('NFC', text)
     out = []
-    for ch in text:
+    chars = list(text)
+    for i, ch in enumerate(chars):
         if _is_cyr(ch):
             out.append(ch)
         elif ch.isdigit():
@@ -65,6 +68,8 @@ def _clean_chars(text):
             out.append(ch)
         elif ch.isspace():
             out.append(' ')
+        elif ch == '+' and i + 1 < len(chars) and chars[i + 1] in _VOWEL_LETTERS:
+            out.append('+')
         elif ch in '.!?;:()"«»\'-':
             out.append(ch)
         elif ch in ',\u2026':
@@ -112,7 +117,7 @@ def _process_part(part):
         return _translit_latin(part)
     mapped = []
     for ch in part:
-        if _is_cyr(ch) or ch.isdigit():
+        if _is_cyr(ch) or ch.isdigit() or ch == '+':
             mapped.append(ch)
         else:
             low = ch.lower()
@@ -133,8 +138,11 @@ def _process_word(match):
         result = processed[0]
     else:
         result = '-'.join(processed)
-    if len(result) == 1:
-        ch = result.lower()
+    bare = result.replace('+', '')
+    if not bare:
+        return ' '
+    if len(bare) == 1:
+        ch = bare.lower()
         if ch.isalpha() and ch not in _SINGLE_OK:
             return ' '
     return result
@@ -154,6 +162,7 @@ def sanitize_text(text, max_chars=MAX_CHARS, max_words=MAX_WORDS):
     if text.lstrip().startswith(('!', '/')):
         return None
     text = _URL_RE.sub(' ', text)
+    text = _STRESS_MARK_RE.sub(r'+\1', text)
     text = _clean_chars(text)
     text = _SPELLED_OUT_RE.sub(lambda m: m.group(0).replace('-', ''), text)
     text = _WORD_RE.sub(_process_word, text)

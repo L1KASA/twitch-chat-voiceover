@@ -11,7 +11,7 @@ class SanitizeTest(unittest.TestCase):
         self.assertEqual(sanitize_text('Чтō?'), 'Что?')
         self.assertEqual(sanitize_text('кринжèвęė'), 'кринжевее')
         self.assertEqual(sanitize_text('кибéрпáнк?'), 'киберпанк?')
-        self.assertEqual(sanitize_text('ты рáньше и́грáлa в кибéрпáнк?'), 'ты раньше играла в киберпанк?')
+        self.assertEqual(sanitize_text('ты рáньше и́грáлa в кибéрпáнк?'), 'ты раньше +играла в киберпанк?')
 
     def test_exotic_latin_dropped(self):
         self.assertIsNone(sanitize_text('Ɗæ'))
@@ -63,6 +63,17 @@ class SanitizeTest(unittest.TestCase):
     def test_yo_preserved(self):
         self.assertEqual(sanitize_text('всё хорошо'), 'всё хорошо')
         self.assertEqual(sanitize_text('все хорошо'), 'все хорошо')
+
+    def test_explicit_stress_preserved(self):
+        self.assertEqual(sanitize_text('за\u0301мок'), 'з+амок')
+        self.assertEqual(sanitize_text('замо\u0301к'), 'зам+ок')
+        self.assertEqual(sanitize_text('му\u0301ка'), 'м+ука')
+        self.assertEqual(sanitize_text('мука\u0301'), 'мук+а')
+        self.assertEqual(sanitize_text('и\u0301гра'), '+игра')
+        self.assertEqual(sanitize_text('я\u0301блоко'), '+яблоко')
+
+    def test_plain_plus_dropped(self):
+        self.assertEqual(sanitize_text('2+2 привет'), '2 2 привет')
 
     def test_digits_and_prepositions(self):
         self.assertEqual(sanitize_text('у меня 2 экрана'), 'у меня 2 экрана')
