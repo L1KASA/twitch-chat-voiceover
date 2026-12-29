@@ -1,8 +1,11 @@
 # -*- coding: utf-8 -*-
 import queue
+import threading
 import time
+from types import SimpleNamespace
 import unittest
 
+import app as app_module
 from antiflood import RateLimiter
 from app import App, MAX_QUEUE
 
@@ -81,6 +84,35 @@ class EnqueueTest(unittest.TestCase):
         app.ready = False
         app.enqueue('привет', 'u1')
         self.assertEqual(app.jobs.qsize(), 0)
+
+    def test_clear_resets_queue_and_stops_audio(self):
+        app = make_app()
+        app.audio_lock = threading.Lock()
+        stopped = []
+        app.sd = SimpleNamespace(stop=lambda: stopped.append(True))
+        app.jobs.put((0, 'привет', 'u1', 0.5))
+        app.clear()
+        self.assertEqual(app.jobs.qsize(), 0)
+        self.assertEqual(app.generation, 1)
+        self.assertEqual(stopped, [True])
+
+    def test_flood_from_five_accounts_stays_bounded(self):
+        app = make_app()
+        clock = [0.0]
+        original_time = app_module.time
+        app_module.time = SimpleNamespace(monotonic=lambda: clock[0])
+        try:
+            for i in range(50):
+                clock[0] = i * 0.2
+                text = f'сообщение номер {i} ' + ('а' * (i % 20)) + ' ' + ('!.,' * (i % 5))
+                if i % 7 == 0:
+                    text = 'т̷а̸к ' + text
+                app.enqueue(text, f'user{i % 5}')
+                self.assertLessEqual(app.jobs.qsize(), MAX_QUEUE)
+        finally:
+            app_module.time = original_time
+        self.assertGreater(app.jobs.qsize(), 0)
+        self.assertLessEqual(app.jobs.qsize(), MAX_QUEUE)
 
 
 if __name__ == '__main__':
