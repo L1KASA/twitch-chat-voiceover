@@ -1,0 +1,10 @@
+# Twitch: hateful conduct / slurs.
+# One stem per line, lowercase, without endings. Lines starting with '#' are comments.
+# Keep stems at least 4 letters long.
+# Examples from chat: "Амене гры" -> contains "негры"; "пи ббб до ббб ра вава сы" -> "пидор".
+негр
+пидор
+# Add your own stems below (or uncomment categories):
+# [sexual]
+# [self-harm]
+# [threats]
