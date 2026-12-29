@@ -122,6 +122,18 @@ class PhonemizeTest(unittest.TestCase):
         self.assertEqual(audio.dtype, np.float32)
         self.assertAlmostEqual(float(np.max(np.abs(audio))), 1.0)
 
+    def test_synthesize_chunks_max_seconds(self):
+        class SynthVoice(DummyVoice):
+            def phonemes_to_ids(self, phonemes):
+                return [1] * len(phonemes)
+
+            def phoneme_ids_to_audio(self, ids, syn_config=None):
+                return np.linspace(-1.0, 1.0, 100, dtype=np.float32)
+
+        chunks = list(synthesize_chunks(SynthVoice(), 'привет', DummyAccentizer(), max_seconds=10 / 22050))
+        self.assertEqual(len(chunks), 1)
+        self.assertEqual(len(chunks[0][1]), 10)
+
 
 if __name__ == '__main__':
     unittest.main()

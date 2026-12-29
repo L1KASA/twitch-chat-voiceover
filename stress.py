@@ -100,10 +100,13 @@ def phonemize_text(voice, text, accentizer=None):
     return result
 
 
-def synthesize_chunks(voice, text, accentizer=None):
+def synthesize_chunks(voice, text, accentizer=None, max_seconds=None):
     import numpy as np
     from piper.config import SynthesisConfig
     syn_config = SynthesisConfig()
+    sample_rate = voice.config.sample_rate
+    max_samples = int(max_seconds * sample_rate) if max_seconds is not None else None
+    total = 0
     for phonemes in phonemize_text(voice, text, accentizer):
         if not phonemes:
             continue
@@ -117,7 +120,16 @@ def synthesize_chunks(voice, text, accentizer=None):
         else:
             audio = audio / max_val
         audio = np.clip(audio, -1.0, 1.0).astype(np.float32)
-        yield voice.config.sample_rate, audio
+        if max_samples is not None:
+            remaining = max_samples - total
+            if remaining <= 0:
+                break
+            if len(audio) > remaining:
+                audio = audio[:remaining]
+        if not len(audio):
+            continue
+        total += len(audio)
+        yield sample_rate, audio
 
 
 def load_accentizer(model='small', threads=2):
