@@ -34,6 +34,7 @@ class ModerationTest(unittest.TestCase):
         for text in [
             'пи ббб до ббб ра вава сы',
             'пивавадор', 'пи-ва-дор', 'п и д о р', 'пид0р', 'пuдор',
+            'пидо расы',
         ]:
             with self.subTest(text=text):
                 self.assertTrue(is_blocked(text, STEMS), text)

@@ -71,6 +71,8 @@ class SanitizeTest(unittest.TestCase):
         self.assertEqual(sanitize_text('мука\u0301'), 'мук+а')
         self.assertEqual(sanitize_text('и\u0301гра'), '+игра')
         self.assertEqual(sanitize_text('я\u0301блоко'), '+яблоко')
+        self.assertEqual(sanitize_text('т+ы'), 'т+ы')
+        self.assertEqual(sanitize_text('ты\u0301'), 'т+ы')
 
     def test_plain_plus_dropped(self):
         self.assertEqual(sanitize_text('2+2 привет'), '2 2 привет')

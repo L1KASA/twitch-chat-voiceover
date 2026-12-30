@@ -31,7 +31,9 @@ TEST = 'Привет, ведьмак. Неужели ты опять ввяза�
 MAX_QUEUE = 8
 MAX_AUDIO_SECONDS = 20.0
 MAX_LOG_LINES = 300
-USER_COOLDOWN = 10.0
+USER_COOLDOWN = 3.0
+GLOBAL_INTERVAL = 0.75
+DEDUPE_WINDOW = 15.0
 
 class App:
     def __init__(self, root):
@@ -50,7 +52,10 @@ class App:
         self.stems = set(load_stems(BANNED_STEMS))
         if PROFANITY_FILTER:
             self.stems |= set(load_stems(PROFANITY_STEMS))
-        self.limiter = RateLimiter(user_cooldown=USER_COOLDOWN, global_interval=1.5, global_burst=3.0, dedupe_window=30.0)
+        self.limiter = RateLimiter(
+            user_cooldown=USER_COOLDOWN, global_interval=GLOBAL_INTERVAL,
+            global_burst=3.0, dedupe_window=DEDUPE_WINDOW,
+        )
         self.last_flood_log = 0.0
         try:
             saved = json.loads(SETTINGS.read_text(encoding='utf-8'))

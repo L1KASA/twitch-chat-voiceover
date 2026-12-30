@@ -184,7 +184,7 @@ def sanitize_text(text, max_chars=MAX_CHARS, max_words=MAX_WORDS):
         if cut and cut[-1] not in '.!?':
             cut = cut.rstrip(' .,;:')
         text = cut
-    if not re.search(r'[А-Яа-яЁё]{2,}', text):
+    if not re.search(r'[А-Яа-яЁё]{2,}', text.replace('+', '')):
         return None
     if not any(c.isalnum() for c in text):
         return None

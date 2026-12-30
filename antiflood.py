@@ -3,8 +3,8 @@ import time
 
 
 class RateLimiter:
-    def __init__(self, user_cooldown=10.0, global_interval=1.5, global_burst=3.0,
-                 dedupe_window=30.0, max_users=2000):
+    def __init__(self, user_cooldown=3.0, global_interval=0.75, global_burst=3.0,
+                 dedupe_window=15.0, max_users=2000):
         self.user_cooldown = user_cooldown
         self.global_interval = max(0.01, global_interval)
         self.global_burst = max(1.0, global_burst)

@@ -55,13 +55,31 @@ class StressIndexTest(unittest.TestCase):
         self.assertEqual(apply_stress(['p', 'r', 'i', 'v', 'ˈ', 'e', 't'], 1), ['p', 'r', 'i', 'v', 'ˈ', 'e', 't'])
         self.assertEqual(apply_stress(['z', 'a', 'm', 'ˈ', 'o', 'k'], None), ['z', 'a', 'm', 'ˈ', 'o', 'k'])
 
+    def test_moved_stress_retunes_vowels(self):
+        self.assertEqual(
+            apply_stress(['s', 't', 'ʌ', 'ˈ', 'i', 't'], 0, 'ст+оит'),
+            ['s', 't', 'ˈ', 'o', 'i', 't'],
+        )
+        self.assertEqual(
+            apply_stress(['m', 'ˈ', 'u', 'k', 'a'], 1, 'мук+а'),
+            ['m', 'u', 'k', 'ˈ', 'ɑ'],
+        )
+        self.assertEqual(
+            apply_stress(['z', 'a', 'm', 'ˈ', 'o', 'k'], 0, 'з+амок'),
+            ['z', 'ˈ', 'ɑ', 'm', 'ʌ', 'k'],
+        )
+        self.assertEqual(
+            apply_stress(['ˈ', 'u', 'ʒ', 'y'], 1, 'уж+е'),
+            ['u', 'ʒ', 'ˈ', 'ɛ'],
+        )
+
 
 class PhonemizeTest(unittest.TestCase):
     def test_za_mok_vs_zamok(self):
         voice = DummyVoice()
         first = phonemize_text(voice, 'з+амок', DummyAccentizer({'з+амок': 'з+амок'}))[0]
         second = phonemize_text(voice, 'зам+ок', DummyAccentizer({'зам+ок': 'зам+ок'}))[0]
-        self.assertEqual(first, ['z', 'ˈ', 'a', 'm', 'o', 'k'])
+        self.assertEqual(first, ['z', 'ˈ', 'ɑ', 'm', 'ʌ', 'k'])
         self.assertEqual(second, ['z', 'a', 'm', 'ˈ', 'o', 'k'])
 
     def test_sentence_stress(self):
@@ -85,18 +103,64 @@ class PhonemizeTest(unittest.TestCase):
         self.assertEqual(words[2], ['ɪ', 'ɡ', 'r', 'ˈ', 'ɑ', 'ɭ', 'a'])
         self.assertEqual(words[4], ['k', 'ʲ', 'i', 'b', 'ʲ', 'i', 'r', 'p', 'ˈ', 'ɑ', 'n', 'k', '?'])
 
+    def test_phonemize_retunes_moved_stress(self):
+        voice = DummyVoice()
+        acc = DummyAccentizer({'стоит уже': 'ст+оит уж+е'})
+        groups = phonemize_text(voice, 'стоит уже', acc)
+        self.assertEqual(
+            groups[0],
+            ['s', 't', 'ˈ', 'o', 'i', 't', ' ', 'u', 'ʒ', 'ˈ', 'ɛ'],
+        )
+
+    def test_pronunciation_override(self):
+        voice = DummyVoice()
+        acc = DummyAccentizer({'привет': 'прив+ет'})
+        groups = phonemize_text(voice, 'привет', acc)
+        self.assertEqual(groups[0], ['p', 'r', 'ʲ', 'i', 'v', 'ˈ', 'e', 't'])
+
+    def test_global_pronunciation_override_without_accentizer(self):
+        voice = DummyVoice()
+        self.assertEqual(phonemize_text(voice, 'вес', None), [['v', 'ˈ', 'e', 's']])
+
     def test_numbers_do_not_break_alignment(self):
         voice = DummyVoice()
-        acc = DummyAccentizer({'у меня 2 экрана': 'у мен+я 2 экр+ана'})
+        acc = DummyAccentizer({'у меня 2 экрана': 'у м+еня 2 экран+а'})
         groups = phonemize_text(voice, 'у меня 2 экрана', acc)
         self.assertEqual(len(groups), 1)
-        self.assertIn(' ', groups[0])
+        self.assertEqual(
+            groups[0],
+            ['u', ' ', 'm', 'ʲ', 'ˈ', 'e', 'n', 'ʲ', 'a', ' ',
+             'd', 'v', 'ˈ', 'ɑ', ' ', 'ɛ', 'k', 'r', 'ʌ', 'n', 'ˈ', 'ɑ'],
+        )
 
     def test_accentizer_none_fallback(self):
         voice = DummyVoice()
         groups = phonemize_text(voice, 'зам+ок', None)
         self.assertEqual(len(groups), 1)
         self.assertEqual(groups[0], voice.phonemize('замок')[0])
+
+    def test_manual_stress_without_accentizer(self):
+        voice = DummyVoice()
+        groups = phonemize_text(voice, 'з+амок', None)
+        self.assertEqual(groups[0], ['z', 'ˈ', 'ɑ', 'm', 'ʌ', 'k'])
+
+    def test_phrasal_pronunciation_preserved(self):
+        voice = DummyVoice()
+        self.assertEqual(
+            phonemize_text(voice, 'не за что', DummyAccentizer()),
+            voice.phonemize('не за что'),
+        )
+        acc = DummyAccentizer({'в 121 доме': 'в 121 д+оме'})
+        self.assertEqual(
+            phonemize_text(voice, 'в 121 доме', acc),
+            voice.phonemize('в 121 доме'),
+        )
+
+    def test_compound_stresses_preserved(self):
+        voice = DummyVoice()
+        text = 'ёлка-невеличка'
+        acc = DummyAccentizer({text: '+ёлка-невеличка'})
+        self.assertEqual(phonemize_text(voice, text, acc), phonemize_text(voice, text, None))
 
     def test_clause_split_and_alignment(self):
         voice = DummyVoice()
